@@ -1,0 +1,14 @@
+{
+  "cartridge_id": "org.aryorithm.cartridge.grid_hvdc",
+  "version": "1.0.0",
+  "maturity": "L2",
+  "pillar_ids": ["P31", "P41"],
+  "sdk_dependency": "SentinelCenturyPillars >= 1.0.0",
+  "plugin_abi": "ARYOSDK1 (1.0.0)",
+  "sla_target_ns": 120,
+  "hot_path_heap_alloc_bytes": 0,
+  "wire_protocols": {
+    "HVDC": {"magic": "0x48564443", "size_bytes": 44, "pillar": "P31", "rule_id": "0x0031"},
+    "SYNC": {"magic": "0x53594E43", "size_bytes": 28, "pillar": "P41", "rule_id": "0x0041"}
+  }
+}
