@@ -1,0 +1,8 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: sentinel_century_pillars
+Description: Blackbox Sentinel Century Architecture SDK (100 Strategic Pillars + 15 Frontier Contracts)
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir}
+Requires: libcrypto
