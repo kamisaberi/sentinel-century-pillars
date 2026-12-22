@@ -29,3 +29,7 @@ add_test(NAME TestTier1Pillars COMMAND test_tier1_pillars)
 add_executable(test_tier2_pillars tests/test_tier2_pillars.cpp)
 target_link_libraries(test_tier2_pillars PRIVATE sentinel_century_pillars OpenSSL::Crypto)
 add_test(NAME TestTier2Pillars COMMAND test_tier2_pillars)
+
+add_executable(test_tier3_tier4_frontier tests/test_tier3_tier4_frontier.cpp)
+target_link_libraries(test_tier3_tier4_frontier PRIVATE sentinel_century_pillars)
+add_test(NAME TestTier3Tier4Frontier COMMAND test_tier3_tier4_frontier)
