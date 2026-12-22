@@ -16,6 +16,7 @@ find_package(OpenSSL REQUIRED)
 
 add_library(sentinel_century_pillars INTERFACE)
 add_library(SentinelCenturyPillars::sentinel_century_pillars ALIAS sentinel_century_pillars)
+target_compile_features(sentinel_century_pillars INTERFACE cxx_std_20)
 target_include_directories(sentinel_century_pillars INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
