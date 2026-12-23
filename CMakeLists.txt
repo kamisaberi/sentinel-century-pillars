@@ -61,6 +61,14 @@ add_dependencies(test_aryo_century aryo-century)
 target_compile_definitions(test_aryo_century PRIVATE ARYO_CENTURY_BIN="$<TARGET_FILE:aryo-century>")
 add_test(NAME TestAryoCenturyPlugin COMMAND test_aryo_century)
 
+add_executable(test_all_100_pillars_industrial tests/test_all_100_pillars_industrial.cpp)
+target_link_libraries(test_all_100_pillars_industrial PRIVATE sentinel_century_pillars ${CMAKE_DL_LIBS})
+if(EXISTS "${SENTINEL_SDK_INCLUDE_DIR}/sentinel/sdk/abi.hpp")
+    target_include_directories(test_all_100_pillars_industrial PRIVATE "${SENTINEL_SDK_INCLUDE_DIR}")
+    target_compile_definitions(test_all_100_pillars_industrial PRIVATE SENTINEL_HAS_PLUGIN_ABI=1)
+endif()
+add_test(NAME TestAll100PillarsIndustrial COMMAND test_all_100_pillars_industrial)
+
 install(TARGETS sentinel_century_pillars sentinel-shamir-vault aryo-century
     EXPORT SentinelCenturyPillarsTargets
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
