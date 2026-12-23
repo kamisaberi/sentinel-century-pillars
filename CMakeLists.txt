@@ -69,6 +69,10 @@ if(EXISTS "${SENTINEL_SDK_INCLUDE_DIR}/sentinel/sdk/abi.hpp")
 endif()
 add_test(NAME TestAll100PillarsIndustrial COMMAND test_all_100_pillars_industrial)
 
+add_executable(test_industrial_rk4_soak tests/test_industrial_rk4_soak.cpp)
+target_link_libraries(test_industrial_rk4_soak PRIVATE sentinel_century_pillars)
+add_test(NAME TestIndustrialRk4Soak COMMAND test_industrial_rk4_soak)
+
 install(TARGETS sentinel_century_pillars sentinel-shamir-vault aryo-century
     EXPORT SentinelCenturyPillarsTargets
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
