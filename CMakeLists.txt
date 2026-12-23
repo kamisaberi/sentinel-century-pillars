@@ -23,11 +23,9 @@ target_include_directories(sentinel_century_pillars INTERFACE
 )
 target_link_libraries(sentinel_century_pillars INTERFACE OpenSSL::Crypto)
 
-# L2/L3 Pillar P45 Sovereign Vault CLI
 add_executable(sentinel-shamir-vault tools/shamir_vault_main.cpp)
 target_link_libraries(sentinel-shamir-vault PRIVATE sentinel_century_pillars)
 
-# Native aryo dynamic extension plugin (auto-discovered by /usr/local/bin/aryo)
 set(SENTINEL_SDK_INCLUDE_DIR "/home/kami/blackbox-sentinel/include")
 add_executable(aryo-century tools/aryo_century/main.cpp)
 target_link_libraries(aryo-century PRIVATE sentinel_century_pillars ${CMAKE_DL_LIBS})
@@ -63,40 +61,6 @@ add_dependencies(test_aryo_century aryo-century)
 target_compile_definitions(test_aryo_century PRIVATE ARYO_CENTURY_BIN="$<TARGET_FILE:aryo-century>")
 add_test(NAME TestAryoCenturyPlugin COMMAND test_aryo_century)
 
-# Canonical L2 Vertical Cartridge (P31 HVDC + P41 IEEE C37.118 Synchrocheck)
-if(EXISTS "${SENTINEL_SDK_INCLUDE_DIR}/sentinel/sdk/abi.hpp")
-    add_library(grid_hvdc_cartridge_plugin SHARED
-        cartridges/grid_hvdc/grid_hvdc_plugin.cpp
-    )
-    target_include_directories(grid_hvdc_cartridge_plugin PRIVATE "${SENTINEL_SDK_INCLUDE_DIR}")
-    target_link_libraries(grid_hvdc_cartridge_plugin PRIVATE sentinel_century_pillars)
-    set_target_properties(grid_hvdc_cartridge_plugin PROPERTIES
-        PREFIX ""
-        OUTPUT_NAME "grid_hvdc_cartridge_plugin"
-    )
-    install(TARGETS grid_hvdc_cartridge_plugin
-        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/sentinel-cartridges/grid_hvdc
-    )
-    install(FILES cartridges/grid_hvdc/manifest.json
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/sentinel-cartridges/grid_hvdc
-    )
-
-    add_dependencies(test_aryo_century grid_hvdc_cartridge_plugin)
-    target_compile_definitions(test_aryo_century PRIVATE
-        GRID_HVDC_PLUGIN_PATH="$<TARGET_FILE:grid_hvdc_cartridge_plugin>"
-    )
-
-    add_executable(test_cartridge_grid_hvdc tests/test_cartridge_grid_hvdc.cpp)
-    add_dependencies(test_cartridge_grid_hvdc grid_hvdc_cartridge_plugin)
-    target_include_directories(test_cartridge_grid_hvdc PRIVATE "${SENTINEL_SDK_INCLUDE_DIR}")
-    target_compile_definitions(test_cartridge_grid_hvdc PRIVATE
-        GRID_HVDC_PLUGIN_PATH="$<TARGET_FILE:grid_hvdc_cartridge_plugin>"
-    )
-    target_link_libraries(test_cartridge_grid_hvdc PRIVATE ${CMAKE_DL_LIBS})
-    add_test(NAME TestCartridgeGridHvdc COMMAND test_cartridge_grid_hvdc)
-endif()
-
-# Ecosystem SDK installation & CMake/pkg-config exports
 install(TARGETS sentinel_century_pillars sentinel-shamir-vault aryo-century
     EXPORT SentinelCenturyPillarsTargets
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
