@@ -32,8 +32,8 @@ struct ZkSlaCommitment {
 [[nodiscard]] inline ZkSlaCommitment p07_commit_sla_attestation(
     double barrier_h, double latency_ns, const std::string& salt_hex, double max_latency_ns = 120.0) {
     ZkSlaCommitment out{};
-    out.sla_satisfied = std::isfinite(barrier_h) && std::isfinite(latency_ns) &&
-                        barrier_h >= 0.0 && latency_ns >= 0.0 && latency_ns < max_latency_ns;
+    out.sla_satisfied = std::isfinite(barrier_h) && std::isfinite(latency_ns) && std::isfinite(max_latency_ns) &&
+                        max_latency_ns > 0.0 && barrier_h >= 0.0 && latency_ns >= 0.0 && latency_ns < max_latency_ns;
 
     std::ostringstream stmt;
     stmt << "ZKSLA-V1|" << (out.sla_satisfied ? "PASS" : "FAIL")
@@ -65,10 +65,11 @@ struct ZkSlaCommitment {
 [[nodiscard]] inline double p25_etcs_braking_distance_m(
     double speed_mps, double react_s, double decel_mps2, double margin_m) noexcept {
     if (!std::isfinite(speed_mps) || !std::isfinite(react_s) || !std::isfinite(decel_mps2) ||
-        !std::isfinite(margin_m) || speed_mps < 0.0 || react_s < 0.0 || decel_mps2 <= 0.0) {
+        !std::isfinite(margin_m) || speed_mps < 0.0 || react_s < 0.0 || decel_mps2 <= 0.0 || margin_m < 0.0) {
         return 1e30;
     }
-    return (speed_mps * react_s) + ((speed_mps * speed_mps) / (2.0 * decel_mps2)) + margin_m;
+    const double d = (speed_mps * react_s) + ((speed_mps * speed_mps) / (2.0 * decel_mps2)) + margin_m;
+    return std::isfinite(d) ? d : 1e30;
 }
 [[nodiscard]] inline bool p25_etcs_headway_safe(
     double clear_dist_m, double speed_mps, double react_s = 1.0, double decel_mps2 = 1.0, double margin_m = 50.0) noexcept {
@@ -78,10 +79,12 @@ struct ZkSlaCommitment {
 // P38: Autonomous Container Port STS Crane Anti-Sway Gate (Variable-L pendulum, |theta| <= 1.5 deg)
 [[nodiscard]] inline double p38_pendulum_omega(double cable_length_m, double g = 9.81) noexcept {
     if (!std::isfinite(cable_length_m) || cable_length_m <= 0.0 || !std::isfinite(g) || g <= 0.0) return 0.0;
-    return std::sqrt(g / cable_length_m);
+    const double w = std::sqrt(g / cable_length_m);
+    return std::isfinite(w) ? w : 0.0;
 }
 [[nodiscard]] inline bool p38_crane_sway_safe(double sway_deg, double cable_length_m, double max_sway_deg = 1.5) noexcept {
-    return std::isfinite(sway_deg) && p38_pendulum_omega(cable_length_m) > 0.0 &&
+    return std::isfinite(sway_deg) && std::isfinite(max_sway_deg) && max_sway_deg >= 0.0 &&
+           p38_pendulum_omega(cable_length_m) > 0.0 &&
            std::abs(sway_deg) <= max_sway_deg;
 }
 
@@ -179,6 +182,8 @@ public:
 [[nodiscard]] inline bool p47_hyperloop_safe(
     double tube_pressure_pa, double pod_mach, double kantrowitz_mach = 0.72, double max_pressure_pa = 500.0) noexcept {
     return std::isfinite(tube_pressure_pa) && std::isfinite(pod_mach) &&
+           std::isfinite(kantrowitz_mach) && std::isfinite(max_pressure_pa) &&
+           kantrowitz_mach > 0.0 && max_pressure_pa >= 0.0 &&
            tube_pressure_pa >= 0.0 && tube_pressure_pa <= max_pressure_pa &&
            pod_mach >= 0.0 && pod_mach < kantrowitz_mach;
 }
@@ -187,13 +192,15 @@ public:
 [[nodiscard]] inline bool p58_icebreaker_safe(
     double metacentric_height_m, double hull_microstrain, double min_gm_m = 0.5, double max_microstrain = 1200.0) noexcept {
     return std::isfinite(metacentric_height_m) && std::isfinite(hull_microstrain) &&
+           std::isfinite(min_gm_m) && std::isfinite(max_microstrain) && max_microstrain >= 0.0 &&
            metacentric_height_m >= min_gm_m && std::abs(hull_microstrain) <= max_microstrain;
 }
 
 // P84: Electric Marine Hydrofoil Active Flap Sentry (ride-height CBF @ 30 knots)
 [[nodiscard]] inline bool p84_hydrofoil_safe(
     double ride_height_m, double min_h_m = 0.4, double max_h_m = 1.8) noexcept {
-    return std::isfinite(ride_height_m) && ride_height_m >= min_h_m && ride_height_m <= max_h_m;
+    return std::isfinite(ride_height_m) && std::isfinite(min_h_m) && std::isfinite(max_h_m) &&
+           min_h_m <= max_h_m && ride_height_m >= min_h_m && ride_height_m <= max_h_m;
 }
 
 // P85: Tunnel Boring Machine (TBM) Earth Pressure Balance Sentry (Exact Rankine Ka/Kp bounds)
@@ -207,22 +214,26 @@ public:
     }
     const double t = std::tan((45.0 - 0.5 * friction_angle_deg) * kDegToRad);
     const double ka = t * t;
+    if (!std::isfinite(ka) || ka <= 0.0) return false;
     const double kp = 1.0 / ka;
     const double sigma_v = soil_unit_wt_kn_m3 * depth_m;
-    return chamber_kpa >= (ka * sigma_v) && chamber_kpa <= (kp * sigma_v);
+    return std::isfinite(kp) && std::isfinite(sigma_v) &&
+           chamber_kpa >= (ka * sigma_v) && chamber_kpa <= (kp * sigma_v);
 }
 
 // P86: Automated Straddle Carrier Container Collision Sentry (3D clearance CBF)
 [[nodiscard]] inline bool p86_straddle_carrier_safe(
     double min_obstacle_clearance_m, double safe_margin_m = 1.0) noexcept {
     return std::isfinite(min_obstacle_clearance_m) && std::isfinite(safe_margin_m) &&
-           min_obstacle_clearance_m >= safe_margin_m;
+           safe_margin_m >= 0.0 && min_obstacle_clearance_m >= safe_margin_m;
 }
 
 // P87: Freight Train ECP Brake Sentry (1D 3 km pipe propagation uniformity)
 [[nodiscard]] inline bool p87_ecp_brake_safe(
     double p_head_psi, double p_tail_psi, double max_delta_psi = 10.0, double min_line_psi = 60.0) noexcept {
     return std::isfinite(p_head_psi) && std::isfinite(p_tail_psi) &&
+           std::isfinite(max_delta_psi) && std::isfinite(min_line_psi) &&
+           max_delta_psi >= 0.0 && min_line_psi >= 0.0 &&
            p_head_psi >= min_line_psi && p_tail_psi >= min_line_psi &&
            std::abs(p_head_psi - p_tail_psi) <= max_delta_psi;
 }
@@ -233,18 +244,21 @@ public:
         k_preston < 0.0 || pressure_pa < 0.0 || rel_vel_mps < 0.0) {
         return -1.0;
     }
-    return k_preston * pressure_pa * rel_vel_mps;
+    const double mrr = k_preston * pressure_pa * rel_vel_mps;
+    return std::isfinite(mrr) ? mrr : -1.0;
 }
 [[nodiscard]] inline bool p95_cmp_safe(
     double thickness_nm, double min_endpoint_nm, double k_preston, double pressure_pa, double rel_vel_mps,
     double max_mrr) noexcept {
     const double mrr = p95_preston_mrr(k_preston, pressure_pa, rel_vel_mps);
-    return std::isfinite(thickness_nm) && thickness_nm >= min_endpoint_nm && mrr >= 0.0 && mrr <= max_mrr;
+    return std::isfinite(thickness_nm) && std::isfinite(min_endpoint_nm) && std::isfinite(max_mrr) &&
+           max_mrr >= 0.0 && thickness_nm >= min_endpoint_nm && mrr >= 0.0 && mrr <= max_mrr;
 }
 
 // P96: Atomic Layer Deposition (ALD) Fast-Pulsed Precursor Sentry (non-overlap dt >= 50 ms)
 [[nodiscard]] inline bool p96_ald_nonoverlap_safe(double purge_gap_ms, double min_gap_ms = 50.0) noexcept {
-    return std::isfinite(purge_gap_ms) && purge_gap_ms >= min_gap_ms;
+    return std::isfinite(purge_gap_ms) && std::isfinite(min_gap_ms) &&
+           min_gap_ms >= 0.0 && purge_gap_ms >= min_gap_ms;
 }
 
 // P100: Unified Neuro-Symbolic Cognitive Safety & Constitutional Guard
